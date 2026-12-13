@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <exception>
+#include <filesystem>
 #include <stdexcept>
 
 namespace {
@@ -28,6 +29,18 @@ constexpr auto deadlineFormat = "dd-MM-yyyy";
 
 QString displayDeadline(const std::string& deadline) {
     return QDate::fromString(QString::fromStdString(deadline), Qt::ISODate).toString(deadlineFormat);
+}
+
+board::Workspace demoWorkspace() {
+    return {
+        {{1, "Пиццерия"}, {2, "Плейлисты"}, {3, "Курсач"}},
+        {{1, "Стайлз"}, {2, "Фрама"}, {3, "Я"}},
+        {
+            board::Task(1, {1, 1, "Проверить маркировки", "2026-12-14", "low", "doing"}),
+            board::Task(2, {2, 2, "Дослушать MiMiMaMoMu", "2026-12-15", "high", "doing"}),
+            board::Task(3, {3, 3, "Доделать курсовую", "2026-12-13", "normal", "done"}),
+        },
+    };
 }
 
 class TaskWindow final : public QWidget {
@@ -264,7 +277,11 @@ int main(int argc, char** argv) {
     const auto path = arguments.size() > 1 ? arguments.at(1)
         : QDir(QCoreApplication::applicationDirPath()).filePath("data/workspace.txt");
     try {
-        board::FileStorage storage(path.toStdWString());
+        const std::filesystem::path workspacePath(path.toStdWString());
+        board::FileStorage storage(workspacePath);
+        if (!std::filesystem::exists(workspacePath)) {
+            storage.save(demoWorkspace());
+        }
         board::TaskService service(storage);
         TaskWindow window(service);
         window.show();
